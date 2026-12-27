@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お遊び手相占い（3モード対応）</title>
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #666;
+      --accent: #6c5ce7;
+      --border: #e5e2dc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.35rem;
+      text-align: center;
+      margin: 8px 0 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mode-btn {
+      padding: 10px 6px;
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: #f0edff;
+      color: var(--accent);
+    }
+    .upload-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 14px;
+      background: #222;
+      color: #fff;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+    #preview {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-top: 12px;
+      display: none;
+    }
+    .run-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .run-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .score-box {
+      text-align: center;
+      padding: 12px;
+      background: #faf9f6;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .catchphrase {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .score {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+    .line-item {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+    }
+    .line-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .line-obs {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .lucky {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #fff8e6;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .error {
+      color: #c0392b;
+      background: #fdecea;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>✋ お遊び手相占い</h1>
+
+    <!-- APIキー入力 -->
+    <div class="card">
+      <label for="apiKey">Gemini APIキー（ブラウザ内にのみ保存）</label>
+      <input type="password" id="apiKey" placeholder="AIza..." />
+      <div class="hint">※Google AI Studioで取得した無料枠のキーを入力してください。コード内には保存されません。</div>
+    </div>
+
+    <!-- モード選択 -->
+    <div class="card">
+      <label>占いモードを選択</label>
+      <div class="modes">
+        <button type="button" class="mode-btn active" data-mode="serious">🧐 真面目</button>
+        <button type="button" class="mode-btn" data-mode="savage">🌶️ 毒舌</button>
+        <button type="button" class="mode-btn" data-mode="praise">🎉 褒めちぎり</button>
+      </div>
+    </div>
+
+    <!-- 写真撮影 -->
+    <div class="card">
+      <label class="upload-btn" for="photoInput">📸 手のひらを撮る / 選ぶ</label>
+      <input type="file" id="photoInput" accept="image/*" capture="environment" />
+      <img id="preview" alt="手のひらプレビュー" />
+      <button type="button" id="runBtn" class="run-btn" disabled>この手相を占う！</button>
+      <div id="status" class="status"></div>
+    </div>
+
+    <!-- 結果表示 -->
+    <div id="resultArea"></div>
+  </div>
+
+  <script>
+    const MODEL_NAME = "gemini-2.5-flash"; // 無料枠で使える標準モデル（変更された場合は更新）
+
+    const MODE_INSTRUCTIONS = {
+      serious: `
+モード: serious（真面目なベテラン占い師）
+- 丁寧で落ち着いた「です・ます」調で話してください。
+- 当たり障りのないお世辞だけでなく、注意点やバランスを取るヒントも1つ添えてください。
+- スコア（score）は60〜92点の間で現実的に採点してください。`,
+      savage: `
+モード: savage（愛情ある辛口ツッコミ芸人・毒舌占い師）
+- タメ口まじりでキレよくツッコミを入れてください（例：「〜って書いてあるぞ」「自覚ある？」）。
+- ただし、容姿・人格の否定や本当に傷つく暴言はNG。友達同士で笑える愛のあるイジりにしてください。
+- 最後は少しだけフォローや愛のある一言で締めてください。
+- スコア（score）は35〜78点の間でシビアめに採点してください。`,
+      praise: `
+モード: praise（全力で肯定する陽気なサポーター）
+- テンション高めで、小さな線の特徴もすべて「天才の証」「超レアな才能」のように大げさに褒めちぎってください。
+- 「最高！」「さすが！」「今日から伝説が始まる」など、読むだけでニヤけるポジティブな表現を使ってください。
+- スコア（score）は95〜120点（あえて100点超えもOK）で景気よく採点してください。`
+    };
+
+    const apiKeyInput = document.getElementById("apiKey");
+    const photoInput = document.getElementById("photoInput");
+    const preview = document.getElementById("preview");
+    const runBtn = document.getElementById("runBtn");
+    const statusEl = document.getElementById("status");
+    const resultArea = document.getElementById("resultArea");
+
+    let selectedMode = "serious";
+    let imageBase64 = null;
+
+    // 保存済みAPIキーの復元
+    apiKeyInput.value = localStorage.getItem("gemini_palm_api_key") || "";
+    apiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("gemini_palm_api_key", apiKeyInput.value.trim());
+    });
+
+    // モード切り替え
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedMode = btn.dataset.mode;
+      });
+    });
+
+    // 画像を読み込んで長辺1024px以下にリサイズ
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSize = 1024;
+          let { width, height } = img;
+          if (width > maxSize || height > maxSize) {
+            const ratio = Math.min(maxSize / width, maxSize / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+          preview.src = dataUrl;
+          preview.style.display = "block";
+          imageBase64 = dataUrl.split(",")[1];
+          runBtn.disabled = false;
+          resultArea.innerHTML = "";
+          statusEl.textContent = "";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // プロンプト生成
+    function buildPrompt(mode) {
+      return `あなたはスマホの手相画像から占い結果を生成するAIです。
+友達同士で楽しむエンターテインメントアプリなので、読みやすくテンポの良い日本語で出力してください。
+
+【撮影品質チェック】
+- 手のひらがはっきり写っていない、暗すぎる、ブレている、手以外が写っている場合は、
+  無理に占わず is_valid_hand を false にし、retry_message に撮り直しのアドバイスを入れてください。
+- 問題なく見える場合は is_valid_hand を true にして占ってください。
+
+【今回のキャラクター・モード】
+${MODE_INSTRUCTIONS[mode]}
+
+【出力ルール】
+- 医療・寿命・病気・事故・妊娠・死期に関する断定や不安を煽る表現は絶対に避けてください。
+- 線の特徴は「〜のように見える」と柔らかく表現し、画像から見えた特徴をベースにコメントしてください。
+- 必ず以下のJSON形式のみを出力してください。
+
+{
+  "is_valid_hand": true,
+  "retry_message": "",
+  "mode": "${mode}",
+  "catchphrase": "結果画面のドカンと出る一言（15文字以内）",
+  "score": 85,
+  "lines": {
+    "life_line": { "label": "生命線", "observation": "画像から見える特徴（20文字程度）", "comment": "モードに合わせた占いコメント（60文字程度）" },
+    "head_line": { "label": "知能線", "observation": "画像から見える特徴（20文字程度）", "comment": "モードに合わせた占いコメント（60文字程度）" },
+    "heart_line": { "label": "感情線", "observation": "画像から見える特徴（20文字程度）", "comment": "モードに合わせた占いコメント（60文字程度）" }
+  },
+  "overall_comment": "総合コメント（80〜120文字）",
+  "lucky_action": "今日すぐできるちょっとしたラッキーアクション（25文字以内）"
+}`;
+    }
+
+    // API呼び出し
+    runBtn.addEventListener("click", async () => {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        alert("先にGemini APIキーを入力してください。");
+        return;
+      }
+      if (!imageBase64) return;
+
+      runBtn.disabled = true;
+      statusEl.textContent = "手相を読み取り中...";
+      resultArea.innerHTML = "";
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          contents: [
+            {
+              parts: [
+                { text: buildPrompt(selectedMode) },
+                {
+                  inline_data: {
+                    mime_type: "image/jpeg",
+                    data: imageBase64
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.9
+          }
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || "APIエラーが発生しました");
+        }
+
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const result = JSON.parse(rawText);
+        renderResult(result);
+        statusEl.textContent = "";
+      } catch (err) {
+        resultArea.innerHTML = `<div class="card error">エラー: ${escapeHtml(err.message)}</div>`;
+        statusEl.textContent = "";
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    // 結果描画
+    function renderResult(r) {
+      if (!r.is_valid_hand) {
+        resultArea.innerHTML = `
+          <div class="card error">
+            <strong>もう一度撮り直してください</strong><br />
+            ${escapeHtml(r.retry_message || "手のひらが明るくはっきり写るように撮影してください。")}
+          </div>`;
+        return;
+      }
+
+      const linesHtml = ["life_line", "head_line", "heart_line"]
+        .map((key) => {
+          const item = r.lines?.[key];
+          if (!item) return "";
+          return `
+            <div class="line-item">
+              <div class="line-title">${escapeHtml(item.label)}</div>
+              <div class="line-obs">見え方：${escapeHtml(item.observation)}</div>
+              <div>${escapeHtml(item.comment)}</div>
+            </div>`;
+        })
+        .join("");
+
+      resultArea.innerHTML = `
+        <div class="card">
+          <div class="score-box">
+            <div class="catchphrase">${escapeHtml(r.catchphrase)}</div>
+            <div class="score">${escapeHtml(String(r.score))}点</div>
+          </div>
+          ${linesHtml}
+          <div class="line-item">
+            <div class="line-title">総合コメント</div>
+            <div>${escapeHtml(r.overall_comment)}</div>
+          </div>
+          <div class="lucky">🍀 ラッキーアクション：${escapeHtml(r.lucky_action)}</div>
+        </div>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+  </script>
+</body>
+</html>
